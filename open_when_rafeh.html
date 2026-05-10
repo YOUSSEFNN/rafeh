@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Open When… — Youssef to Rafeh</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Playfair+Display:ital,wght@1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --rose:     #a03050;
+  --rose2:    #c4607a;
+  --rose3:    #e8a0b5;
+  --petal:    #f4d0dc;
+  --petal2:   #fce8f0;
+  --cream:    #fdf8f3;
+  --cream2:   #fff9f5;
+  --ink:      #2e1018;
+  --ink2:     #5c2535;
+  --ink3:     #9a5060;
+  --gold:     #c8954a;
+  --gold2:    #e8c080;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--cream);
+  color: var(--ink);
+  font-family: 'EB Garamond', Georgia, serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+  cursor: default;
+}
+
+/* ── Noise texture overlay ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+  opacity: .5;
+}
+
+/* ── Canvas bg ── */
+.canvas {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+.canvas-petal {
+  position: absolute;
+  opacity: 0;
+  animation: petalFall linear infinite;
+  pointer-events: none;
+}
+@keyframes petalFall {
+  0%   { transform: translateY(-60px) rotate(0deg) scale(1);   opacity: 0; }
+  5%   { opacity: .55; }
+  90%  { opacity: .3; }
+  100% { transform: translateY(110vh) rotate(720deg) scale(.6); opacity: 0; }
+}
+
+/* ── INTRO SCREEN ── */
+#intro {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: var(--cream);
+  padding: 2rem;
+  transition: opacity .8s ease, visibility .8s;
+}
+#intro.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+.intro-petal-svg {
+  width: 120px;
+  height: 120px;
+  margin-bottom: 2rem;
+  animation: rotatePetal 8s linear infinite;
+}
+@keyframes rotatePetal { to { transform: rotate(360deg); } }
+
+.intro-to {
+  font-family: 'EB Garamond', serif;
+  font-size: .85rem;
+  letter-spacing: .3em;
+  text-transform: uppercase;
+  color: var(--ink3);
+  margin-bottom: .5rem;
+}
+.intro-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 4.5rem;
+  font-weight: 300;
+  font-style: italic;
+  color: var(--rose);
+  line-height: 1;
+  margin-bottom: 1.5rem;
+}
+.intro-msg {
+  font-size: 1.05rem;
+  color: var(--ink2);
+  font-style: italic;
+  line-height: 1.7;
+  max-width: 340px;
+  margin: 0 auto 2.5rem;
+}
+.intro-btn {
+  font-family: 'EB Garamond', serif;
+  font-size: 1rem;
+  letter-spacing: .12em;
+  color: var(--cream2);
+  background: var(--rose);
+  border: none;
+  border-radius: 99px;
+  padding: .75rem 2.5rem;
+  cursor: pointer;
+  transition: all .25s;
+  position: relative;
+  overflow: hidden;
+}
+.intro-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(255,255,255,.15);
+  opacity: 0;
+  transition: opacity .2s;
+}
+.intro-btn:hover::after { opacity: 1; }
+.intro-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(160,48,80,.25); }
+.intro-from {
+  margin-top: 2rem;
+  font-size: .8rem;
+  color: var(--ink3);
+  letter-spacing: .15em;
+}
+
+/* ── MAIN PAGE ── */
+#main { opacity: 0; transition: opacity 1s ease; }
+#main.show { opacity: 1; }
+
+/* ── HEADER ── */
+.site-header {
+  text-align: center;
+  padding: 4rem 1.5rem 2rem;
+  position: relative;
+}
+.site-header-ornament {
+  display: block;
+  font-size: .8rem;
+  letter-spacing: .7em;
+  color: var(--rose3);
+  margin-bottom: 1.2rem;
+  animation: fadeUp .8s ease .1s both;
+}
+.site-header h1 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(3rem, 10vw, 5rem);
+  font-weight: 300;
+  font-style: italic;
+  color: var(--rose);
+  line-height: .95;
+  margin-bottom: .6rem;
+  animation: fadeUp .8s ease .2s both;
+}
+.site-header-names {
+  font-family: 'EB Garamond', serif;
+  font-size: 1rem;
+  letter-spacing: .18em;
+  color: var(--ink3);
+  margin: .8rem 0;
+  animation: fadeUp .8s ease .3s both;
+}
+.site-header-names strong { color: var(--rose2); font-weight: 400; font-style: italic; }
+.site-header-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  color: var(--rose3);
+  font-size: .8rem;
+  letter-spacing: .2em;
+  margin: 1rem 0;
+  animation: fadeUp .8s ease .35s both;
+}
+.site-header-divider::before,
+.site-header-divider::after {
+  content: '';
+  flex: 1;
+  max-width: 100px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--rose3), transparent);
+}
+.site-header-sub {
+  font-size: .9rem;
+  font-style: italic;
+  color: var(--ink3);
+  animation: fadeUp .8s ease .4s both;
+}
+
+/* Progress */
+.progress-section {
+  max-width: 360px;
+  margin: 1.5rem auto 0;
+  padding: 0 1.5rem;
+  animation: fadeUp .8s ease .5s both;
+}
+.progress-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: .72rem;
+  color: var(--ink3);
+  margin-bottom: .4rem;
+  font-style: italic;
+  letter-spacing: .04em;
+}
+.progress-track {
+  height: 2px;
+  background: var(--petal);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--rose3), var(--rose));
+  border-radius: 99px;
+  transition: width .6s cubic-bezier(.4,0,.2,1);
+  width: 0%;
+}
+
+/* ── FILTERS ── */
+.filters {
+  display: flex;
+  gap: .4rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 2rem 1rem 1.5rem;
+  animation: fadeUp .8s ease .55s both;
+}
+.filter-btn {
+  font-family: 'EB Garamond', serif;
+  font-size: .82rem;
+  padding: .32rem .9rem;
+  border-radius: 99px;
+  border: 1px solid var(--rose3);
+  background: transparent;
+  color: var(--ink2);
+  cursor: pointer;
+  transition: all .2s;
+  letter-spacing: .05em;
+}
+.filter-btn:hover { background: var(--petal2); }
+.filter-btn.active { background: var(--rose); color: var(--cream2); border-color: var(--rose); }
+
+/* ── GRID ── */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1.1rem;
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 0 1.2rem 4rem;
+}
+
+/* ── ENVELOPE CARD ── */
+.env {
+  background: var(--cream2);
+  border: 1px solid var(--petal);
+  border-radius: 22px;
+  padding: 1.4rem 1.4rem 1.1rem;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: transform .25s cubic-bezier(.34,1.3,.64,1), box-shadow .25s ease;
+  animation: fadeUp .6s ease both;
+}
+.env:hover {
+  transform: translateY(-7px) rotate(.4deg);
+  box-shadow: 0 20px 50px rgba(140,40,65,.15);
+}
+.env::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--rose3), var(--rose), var(--rose3), transparent);
+  border-radius: 22px 22px 0 0;
+  opacity: .8;
+}
+
+.env-badge {
+  position: absolute;
+  top: 1.1rem; right: 1.1rem;
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--petal);
+  display: flex; align-items: center; justify-content: center;
+  font-size: .7rem;
+  color: var(--rose3);
+  transition: all .2s;
+}
+.env:hover .env-badge { background: var(--rose); color: #fff; border-color: var(--rose); }
+.env.read .env-badge { background: var(--rose); color: #fff; border-color: var(--rose); font-size: .65rem; }
+
+.env-icon {
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  background: var(--petal2);
+  border: 1px solid var(--petal);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.4rem;
+  margin-bottom: 1rem;
+  transition: transform .25s cubic-bezier(.34,1.5,.64,1);
+}
+.env:hover .env-icon { transform: scale(1.12) rotate(-5deg); }
+
+.env-when {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--rose);
+  line-height: 1.35;
+  margin-bottom: .3rem;
+  padding-right: 1.5rem;
+}
+.env-category {
+  font-size: .68rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink3);
+  margin-bottom: 1rem;
+}
+
+.env-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--petal);
+  padding-top: .65rem;
+}
+.env-cta {
+  font-size: .73rem;
+  font-style: italic;
+  color: var(--ink3);
+  letter-spacing: .03em;
+}
+
+/* ── OVERLAY ── */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.2rem;
+  background: rgba(20, 5, 10, .6);
+  backdrop-filter: blur(10px) saturate(1.2);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .35s ease, visibility .35s;
+}
+.overlay.open { opacity: 1; visibility: visible; }
+
+/* ── LETTER ── */
+.letter {
+  background: var(--cream2);
+  border-radius: 28px;
+  max-width: 540px;
+  width: 100%;
+  max-height: 92vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+  transform: scale(.9) translateY(20px);
+  transition: transform .35s cubic-bezier(.34,1.3,.64,1);
+  scrollbar-width: thin;
+  scrollbar-color: var(--petal) transparent;
+}
+.overlay.open .letter { transform: none; }
+
+/* Letter wax seal top decoration */
+.letter-seal-top {
+  position: relative;
+  background: linear-gradient(170deg, #f9e0ea 0%, var(--petal2) 60%, var(--cream2) 100%);
+  border-radius: 28px 28px 0 0;
+  padding: 2.5rem 2rem 2rem;
+  text-align: center;
+  overflow: hidden;
+}
+.letter-seal-top::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 20px,
+    rgba(200,100,120,.04) 20px,
+    rgba(200,100,120,.04) 21px
+  );
+}
+.letter-seal-ornament {
+  font-size: .75rem;
+  letter-spacing: .6em;
+  color: var(--rose3);
+  display: block;
+  margin-bottom: 1rem;
+}
+.letter-emoji-wrap {
+  width: 72px; height: 72px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.7);
+  border: 1.5px solid var(--petal);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2rem;
+  margin: 0 auto 1rem;
+  box-shadow: 0 4px 20px rgba(160,48,80,.1);
+}
+.letter-when-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.4rem;
+  font-weight: 600;
+  color: var(--rose);
+  line-height: 1.3;
+  max-width: 360px;
+  margin: 0 auto;
+}
+.letter-divider {
+  width: 60px;
+  height: 1px;
+  background: var(--rose3);
+  margin: 1.2rem auto 0;
+  opacity: .6;
+}
+
+/* Letter body */
+.letter-body {
+  padding: 2rem 2.2rem 1rem;
+}
+.letter-salutation {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.15rem;
+  font-style: italic;
+  color: var(--rose2);
+  margin-bottom: 1.2rem;
+}
+.letter-text {
+  font-size: 1rem;
+  line-height: 2;
+  color: var(--ink);
+}
+.letter-text p { margin-bottom: 1.1rem; }
+.letter-text p:last-child { margin-bottom: 0; }
+
+/* Letter nav */
+.letter-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  padding: 1.2rem 2rem .8rem;
+}
+.letter-nav-btn {
+  font-family: 'EB Garamond', serif;
+  font-size: .82rem;
+  padding: .32rem .9rem;
+  border-radius: 99px;
+  border: 1px solid var(--petal);
+  background: transparent;
+  color: var(--ink2);
+  cursor: pointer;
+  transition: all .18s;
+  letter-spacing: .03em;
+}
+.letter-nav-btn:hover { background: var(--petal2); border-color: var(--rose3); }
+.letter-nav-pos { font-size: .73rem; color: var(--ink3); letter-spacing: .08em; }
+
+/* Letter footer */
+.letter-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--petal);
+  padding: 1rem 2.2rem 1.8rem;
+}
+.letter-sign {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 1.15rem;
+  color: var(--rose);
+}
+.letter-close {
+  font-family: 'EB Garamond', serif;
+  font-size: .82rem;
+  padding: .38rem 1.15rem;
+  border-radius: 99px;
+  border: 1px solid var(--petal);
+  background: var(--petal2);
+  color: var(--ink2);
+  cursor: pointer;
+  transition: all .18s;
+  letter-spacing: .04em;
+}
+.letter-close:hover { background: var(--petal); }
+
+/* ── MUSIC note floating ── */
+.music-float {
+  position: fixed;
+  bottom: 2rem;
+  right: 2rem;
+  z-index: 100;
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  background: var(--rose);
+  border: none;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  font-size: 1.2rem;
+  color: #fff;
+  box-shadow: 0 6px 24px rgba(160,48,80,.3);
+  transition: all .2s;
+  animation: fadeUp .8s ease 1s both;
+}
+.music-float:hover { transform: scale(1.1); box-shadow: 0 10px 32px rgba(160,48,80,.4); }
+.music-float .tooltip {
+  position: absolute;
+  right: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--ink);
+  color: var(--cream);
+  font-size: .72rem;
+  padding: .3rem .7rem;
+  border-radius: 6px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s;
+  font-family: 'EB Garamond', serif;
+  letter-spacing: .04em;
+}
+.music-float:hover .tooltip { opacity: 1; }
+
+/* ── Footer ── */
+.site-footer {
+  text-align: center;
+  padding: 0 1rem 3rem;
+  font-size: .78rem;
+  color: var(--ink3);
+  font-style: italic;
+  letter-spacing: .06em;
+  opacity: .7;
+}
+
+/* ── Animations ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* scrollbar */
+.letter::-webkit-scrollbar { width: 4px; }
+.letter::-webkit-scrollbar-track { background: transparent; }
+.letter::-webkit-scrollbar-thumb { background: var(--petal); border-radius: 99px; }
+
+/* responsive */
+@media (max-width: 520px) {
+  .site-header h1 { font-size: 3rem; }
+  .letter-body { padding: 1.5rem 1.5rem 1rem; }
+  .letter-footer { padding: 1rem 1.5rem 1.5rem; }
+  .letter-nav { padding: 1rem 1.5rem .6rem; }
+  .letter-seal-top { padding: 2rem 1.5rem 1.6rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- Falling petals canvas -->
+<div class="canvas" id="canvas" aria-hidden="true"></div>
+
+<!-- INTRO -->
+<div id="intro" role="dialog" aria-label="Gift opening">
+  <svg class="intro-petal-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <ellipse cx="60" cy="30" rx="12" ry="26" fill="#f2c8d5" opacity=".9"/>
+    <ellipse cx="60" cy="30" rx="12" ry="26" fill="#f2c8d5" opacity=".9" transform="rotate(45 60 60)"/>
+    <ellipse cx="60" cy="30" rx="12" ry="26" fill="#e8a0b5" opacity=".8" transform="rotate(90 60 60)"/>
+    <ellipse cx="60" cy="30" rx="12" ry="26" fill="#e8a0b5" opacity=".8" transform="rotate(135 60 60)"/>
+    <ellipse cx="60" cy="30" rx="12" ry="26" fill="#d988aa" opacity=".7" transform="rotate(180 60 60)"/>
+    <ellipse cx="60" cy="30" rx="12" ry="26" fill="#d988aa" opacity=".7" transform="rotate(225 60 60)"/>
+    <ellipse cx="60" cy="30" rx="12" ry="26" fill="#c87090" opacity=".6" transform="rotate(270 60 60)"/>
+    <ellipse cx="60" cy="30" rx="12" ry="26" fill="#c87090" opacity=".6" transform="rotate(315 60 60)"/>
+    <circle cx="60" cy="60" r="10" fill="#a03050" opacity=".95"/>
+  </svg>
+
+  <p class="intro-to">A gift made with love, for</p>
+  <h1 class="intro-name">Rafeh</h1>
+  <p class="intro-msg">
+    Fourteen letters, written just for you —<br>
+    open each one whenever you need it most.
+  </p>
+  <button class="intro-btn" id="introBtn" aria-label="Open your letters">
+    Open your letters ♡
+  </button>
+  <p class="intro-from">from Youssef &nbsp;·&nbsp; with all his heart</p>
+</div>
+
+<!-- MAIN -->
+<div id="main" aria-label="Letter collection">
+  <header class="site-header">
+    <span class="site-header-ornament">✦ &nbsp; ✦ &nbsp; ✦</span>
+    <h1>Open When…</h1>
+    <p class="site-header-names">from <strong>Youssef</strong> — to <strong>Rafeh</strong></p>
+    <div class="site-header-divider">♡</div>
+    <p class="site-header-sub">Letters written from my heart, just for you — my home</p>
+
+    <div class="progress-section" aria-label="Reading progress">
+      <div class="progress-labels">
+        <span>letters opened</span>
+        <span id="progLabel">0 of 14</span>
+      </div>
+      <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="14" aria-valuenow="0" id="progressbar">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="filters" aria-label="Filter letters">
+    <button class="filter-btn active" data-tag="all">All letters</button>
+    <button class="filter-btn" data-tag="comfort">Comfort</button>
+    <button class="filter-btn" data-tag="joy">Joy</button>
+    <button class="filter-btn" data-tag="strength">Strength</button>
+    <button class="filter-btn" data-tag="love">Love</button>
+    <button class="filter-btn" data-tag="us">Our story</button>
+  </nav>
+
+  <main class="grid" id="grid" aria-label="Envelope collection"></main>
+
+  <footer class="site-footer">
+    every envelope holds a piece of my heart &nbsp;♡&nbsp; click to open
+  </footer>
+</div>
+
+<!-- OVERLAY -->
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="Open letter">
+  <div class="letter" id="letterCard">
+    <div class="letter-seal-top">
+      <span class="letter-seal-ornament">✦ &nbsp; ✦ &nbsp; ✦</span>
+      <div class="letter-emoji-wrap" id="lEmoji" aria-hidden="true"></div>
+      <div class="letter-when-title" id="lWhen"></div>
+      <div class="letter-divider"></div>
+    </div>
+    <div class="letter-body">
+      <div class="letter-salutation" id="lSal"></div>
+      <div class="letter-text" id="lText"></div>
+    </div>
+    <div class="letter-nav">
+      <button class="letter-nav-btn" id="navPrev" aria-label="Previous letter">← prev</button>
+      <span class="letter-nav-pos" id="navPos" aria-live="polite"></span>
+      <button class="letter-nav-btn" id="navNext" aria-label="Next letter">next →</button>
+    </div>
+    <div class="letter-footer">
+      <div class="letter-sign" id="lSign"></div>
+      <button class="letter-close" id="closeBtn">seal &amp; close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Music hint -->
+<button class="music-float" id="musicBtn" aria-label="Play One Day by Matisyahu on YouTube">
+  ♪
+  <span class="tooltip">Play "One Day" — our song</span>
+</button>
+
+<script>
+const LETTERS = [
+  {
+    e:"🌧️", when:"Open when you're having a bad day",
+    tag:"comfort", sal:"My Rafeh,", sign:"— youfs, always ♡",
+    body:`I know today feels heavier than it should. Maybe nothing went right, or maybe the world was just too loud and too much. Whatever it is — I see it, and I'm so sorry you're carrying it.
+
+But hear me: you are not your bad days. You are my home. The place I return to. And even on your hardest days, you are still the most wonderful person I know.
+
+I think about just sitting close to you — nothing else, just that — and how that one simple thing makes everything feel okay again. That's what you do to me, Rafeh. You make the world feel whole just by being in it.
+
+Tomorrow is a fresh page. And I'll be on every single page with you.`
+  },
+  {
+    e:"🌙", when:"Open when you can't sleep",
+    tag:"comfort", sal:"Hey you,", sign:"— youfs ♡",
+    body:`The night is too quiet and your thoughts are too loud again, aren't they?
+
+Put on "One Day" if you need something to hold onto. Let it fill the room slowly. Let it breathe for you.
+
+Don't try to solve anything tonight. You don't have to be anything tonight. Just close your eyes and know that I am thinking of you right now — grateful you exist, grateful we found our way back to each other.
+
+You are safe. You are so deeply loved. Let that carry you all the way to sleep.`
+  },
+  {
+    e:"🐹", when:"Open when you miss Wiwi",
+    tag:"comfort", sal:"My sweet Rafeh,", sign:"— youfs, holding your hand ♡",
+    body:`Wiwi was so lucky to be loved by you. That tiny little soul had the warmest, most tender person in the whole world looking after her — and she knew it. I really believe that.
+
+She got to live inside your love every single day. And that's the most beautiful thing in the world — to be loved that completely by someone like you.
+
+Missing her is okay. It means she mattered — and she did, so much. Grieve her gently. Keep her memory soft and close, like the sweet little thing she was.
+
+And whenever the missing is too heavy — come find me. I'll sit close to you, and we'll miss her together.`
+  },
+  {
+    e:"🎶", when:"Open when \"One Day\" comes on",
+    tag:"us", sal:"Rafeh,", sign:"— youfs ♡",
+    body:`Let it play. Don't skip it. Close your eyes and let it take you somewhere soft.
+
+That song carries something I can't always say out loud. Something about hoping, about holding on, about believing that good things are still coming — for you, for me, for us.
+
+Every time I hear it, I think of you. Every single time, without fail. It doesn't matter where I am or what I'm doing — you appear.
+
+You are my "one day," Rafeh. You are the thing I was quietly hoping for before I even knew what I was hoping for.`
+  },
+  {
+    e:"🫂", when:"Open when you miss me",
+    tag:"love", sal:"Rafeh,", sign:"— youfs, missing you right back ♡",
+    body:`If you're reading this, it means we're apart right now — and I feel it too, more than you know.
+
+But remember: we found our way back to each other once. We crossed that distance. That wasn't luck — that was us. That means something. That means we're real.
+
+I am with you in every ordinary moment — in the quiet, in the songs, in all the small things that somehow became ours without us even trying.
+
+Distance is just space. It can never touch what we have. I'm counting every moment until I'm with you again.`
+  },
+  {
+    e:"💪", when:"Open when you need motivation",
+    tag:"strength", sal:"Hey Rafeh,", sign:"— your youfs ♡",
+    body:`Stop doubting yourself. Right now.
+
+You are so much more capable than you give yourself credit for. I see it in everything about you — the way you carry yourself, the way you love things deeply, the way you keep going even when it's hard.
+
+We met at school — two ordinary people — and look what you became to me. Everything. You became everything.
+
+Whatever is standing in front of you right now, you were built for it. You've come back from harder things. So go. I'm cheering for you louder than you'll ever know.`
+  },
+  {
+    e:"😊", when:"Open when you need a smile",
+    tag:"joy", sal:"Hello, gorgeous,", sign:"— youfs, your biggest fan ♡",
+    body:`Just a little reminder that somewhere right now I am probably doing something completely ridiculous — and my very first thought is always: Rafeh would laugh so hard at me right now.
+
+You have the most beautiful smile. Not just because of how it looks — but because of what it does. It changes the whole room. It changes me every single time.
+
+So smile. A real one. Right now. Go on.
+
+There it is. That's the one I love. I'm so completely in love with that smile, Rafeh.`
+  },
+  {
+    e:"🎂", when:"Open on your birthday — September 12th",
+    tag:"joy", sal:"Happy birthday, my Rafeh,", sign:"— youfs, so proud to be yours ♡",
+    body:`September 12th. The day you came into the world and made it infinitely, immeasurably better.
+
+I hope today feels as special as you are. I hope it's full of warmth and laughter and everything that makes your eyes light up — because you deserve every bit of it.
+
+You're another year older. And somehow even more wonderful than before. I've watched you feel things deeply, love hard, and carry yourself with a kind of quiet grace that takes my breath away.
+
+Of all the gifts in the world, knowing you is the one I'll always treasure most. Happy birthday. I love you more than any song can hold.`
+  },
+  {
+    e:"✨", when:"Open when you feel like giving up",
+    tag:"strength", sal:"Rafeh — stop. Read every word.", sign:"— youfs, not going anywhere ♡",
+    body:`You have come so far. Please don't forget that.
+
+Every step, every struggle, every moment you kept going when you were completely exhausted — that was real bravery. Quiet, fierce, extraordinary bravery. The kind most people never see.
+
+I chose to come back to you. And I would choose you again — in every version of every story we could have lived. That's not nothing. That's everything.
+
+You are not alone in this. Not for a single second.
+
+One more day. Just one. I'll be right here with you.`
+  },
+  {
+    e:"🥀", when:"Open when you're upset with me",
+    tag:"love", sal:"Rafeh,", sign:"— youfs, still here ♡",
+    body:`You're upset with me — and that's okay. You're allowed to be.
+
+We've been through enough to know we're not perfect. We broke apart once, and we still came back to each other. That tells me that whatever this is right now, we can find our way through it too.
+
+I'm not going anywhere. I choose you — in the easy days and in the ones we have to work for. In every version of this.
+
+When you're ready, I'm here. Let's talk. Let's figure it out together, the way we always do.
+
+We are so worth it.`
+  },
+  {
+    e:"💫", when:"Open when you think about our story",
+    tag:"us", sal:"Rafeh,", sign:"— youfs, grateful every single day ♡",
+    body:`Sometimes I think about how it all started. Two people at school. Ordinary days. And then, somehow, everything changed.
+
+We had our two months. We had the time apart — when everything felt emptier and I didn't fully understand why until I realized it was because you weren't there. You were the missing thing.
+
+And then, two weeks ago, we came back. We chose each other again. On purpose.
+
+I don't take that lightly. Coming back wasn't an accident. It was a choice — yours and mine — and that makes it more beautiful than if we'd never left at all.
+
+Our story isn't simple. But it's ours. And I wouldn't change a single page of it.`
+  },
+  {
+    e:"🌿", when:"Open when you feel lost",
+    tag:"comfort", sal:"My Rafeh,", sign:"— youfs ♡",
+    body:`Feeling lost is not the same as being lost. Remember that.
+
+Sometimes the path disappears for a little while, and that's okay. I believe with everything in me that wherever you're going, it leads somewhere worth reaching.
+
+You don't need all the answers right now. You just need the very next small step.
+
+And no matter how uncertain things feel — I am here. The boy you met at school, who became yours, is still right here. Not going anywhere.
+
+Take your time. Find your footing. I'll walk right beside you.`
+  },
+  {
+    e:"🌻", when:"Open when you need reminding you're beautiful",
+    tag:"joy", sal:"Rafeh,", sign:"— youfs ♡",
+    body:`I mean this with every part of me: you are beautiful.
+
+Not in a polished way — in the realest way. The way your face looks when you're lost in thought. The way you laugh. The way you look at me — that look, the one that makes me forget what I was about to say.
+
+I notice all of it. I always have. From the very beginning, I noticed everything.
+
+And it still takes my breath away every single time.
+
+Don't you dare forget it.`
+  },
+  {
+    e:"🌅", when:"Open when you need reminding you're enough",
+    tag:"love", sal:"Hey Rafeh,", sign:"— youfs, always ♡",
+    body:`You are enough. I need you to really hear that today.
+
+Not when you achieve something. Not when everything goes right. Right now. Exactly as you are — tired, uncertain, real. Completely and entirely enough.
+
+I fell in love with everything about you. Not a curated version. Not a perfect version. You. The whole you, in every state.
+
+When we were apart, everything felt emptier. That's how I know how much you mean to me. That's how I know.
+
+You are wonderful, Rafeh. And you are so deeply, completely loved.`
+  }
+];
+
+let filtered = [...LETTERS];
+let currentIdx = 0;
+const opened = new Set();
+
+// ── Falling petals ──
+function spawnPetals() {
+  const canvas = document.getElementById('canvas');
+  const colors = ['#f4d0dc','#e8a0b5','#f9e4ec','#d98098','#f7c8d8'];
+  for (let i = 0; i < 18; i++) {
+    const p = document.createElement('div');
+    p.className = 'canvas-petal';
+    const size = 10 + Math.random() * 18;
+    const left = Math.random() * 100;
+    const dur  = 9 + Math.random() * 14;
+    const delay = Math.random() * 20;
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    p.style.cssText = `
+      left:${left}vw; top:-60px;
+      width:${size}px; height:${size * 1.6}px;
+      background:${color};
+      border-radius:50% 50% 50% 50% / 60% 60% 40% 40%;
+      animation-duration:${dur}s;
+      animation-delay:${delay}s;
+    `;
+    canvas.appendChild(p);
+  }
+}
+spawnPetals();
+
+// ── Intro ──
+document.getElementById('introBtn').addEventListener('click', () => {
+  document.getElementById('intro').classList.add('hidden');
+  const main = document.getElementById('main');
+  main.classList.add('show');
+});
+
+// ── Render grid ──
+function renderGrid(tag) {
+  filtered = tag === 'all' ? [...LETTERS] : LETTERS.filter(l => l.tag === tag);
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  filtered.forEach((l, i) => {
+    const isRead = opened.has(l.when);
+    const d = document.createElement('article');
+    d.className = 'env' + (isRead ? ' read' : '');
+    d.style.animationDelay = (i * .06) + 's';
+    d.setAttribute('role', 'button');
+    d.setAttribute('tabindex', '0');
+    d.setAttribute('aria-label', l.when);
+    d.innerHTML = `
+      <div class="env-badge" aria-hidden="true">${isRead ? '✓' : '♡'}</div>
+      <div class="env-icon" aria-hidden="true">${l.e}</div>
+      <div class="env-when">${l.when}</div>
+      <div class="env-category">${l.tag}</div>
+      <div class="env-footer">
+        <span class="env-cta">${isRead ? 'read again…' : 'open letter…'}</span>
+      </div>`;
+    d.onclick = () => openLetter(i);
+    d.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') openLetter(i); };
+    grid.appendChild(d);
+  });
+  updateProgress();
+}
+
+// ── Open letter ──
+function openLetter(i) {
+  currentIdx = i;
+  opened.add(filtered[i].when);
+  showLetter();
+  renderGrid(document.querySelector('.filter-btn.active').dataset.tag);
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('letterCard').scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+}
+
+function showLetter() {
+  const l = filtered[currentIdx];
+  document.getElementById('lEmoji').textContent = l.e;
+  document.getElementById('lWhen').textContent = l.when;
+  document.getElementById('lSal').textContent = l.sal;
+  document.getElementById('lText').innerHTML = l.body.split('\n\n').map(p => `<p>${p}</p>`).join('');
+  document.getElementById('lSign').textContent = l.sign;
+  document.getElementById('navPos').textContent = `${currentIdx + 1} of ${filtered.length}`;
+  document.getElementById('letterCard').scrollTop = 0;
+  updateProgress();
+}
+
+function updateProgress() {
+  const pct = (opened.size / LETTERS.length) * 100;
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progLabel').textContent = `${opened.size} of ${LETTERS.length}`;
+  document.getElementById('progressbar').setAttribute('aria-valuenow', opened.size);
+}
+
+function closeOverlay() {
+  document.getElementById('overlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+// Navigation
+document.getElementById('navPrev').onclick = () => {
+  currentIdx = (currentIdx - 1 + filtered.length) % filtered.length;
+  opened.add(filtered[currentIdx].when);
+  showLetter();
+  renderGrid(document.querySelector('.filter-btn.active').dataset.tag);
+};
+document.getElementById('navNext').onclick = () => {
+  currentIdx = (currentIdx + 1) % filtered.length;
+  opened.add(filtered[currentIdx].when);
+  showLetter();
+  renderGrid(document.querySelector('.filter-btn.active').dataset.tag);
+};
+document.getElementById('closeBtn').onclick = closeOverlay;
+document.getElementById('overlay').onclick = e => {
+  if (e.target === document.getElementById('overlay')) closeOverlay();
+};
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeOverlay();
+  if (document.getElementById('overlay').classList.contains('open')) {
+    if (e.key === 'ArrowLeft') document.getElementById('navPrev').click();
+    if (e.key === 'ArrowRight') document.getElementById('navNext').click();
+  }
+});
+
+// Filters
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderGrid(btn.dataset.tag);
+  };
+});
+
+// Music button
+document.getElementById('musicBtn').onclick = () => {
+  window.open('https://www.youtube.com/results?search_query=matisyahu+one+day', '_blank');
+};
+
+renderGrid('all');
+</script>
+</body>
+</html>
